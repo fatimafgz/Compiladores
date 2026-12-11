@@ -51,6 +51,29 @@ Para analizar otro programa, sustituir la ruta del archivo `.lp`:
 ./output/LexLP.exe tests/error_no_declarada.lp
 ```
 
+En PowerShell la ruta se escribe con `\`:
+
+```powershell
+.\output\LexLP.exe tests\valido_completo.lp
+```
+
+> La carpeta `output/` debe existir antes de compilar. Si no existe, crearla con `mkdir output`.
+
+## Lenguaje LP (resumen)
+
+| Elemento | Sintaxis |
+|---|---|
+| Tipos | `int`, `float`, `boolean`, `char` y arreglos como `int[3]` |
+| Estructura | Funciones opcionales seguidas de `void main() { ... }` |
+| Declaración | `int edad;`, `float promedio;`, `int[3] valores;` |
+| Asignación | `edad = 20;` |
+| Llamada a función | `total = func sumar(5, 3);` |
+| Condicional | `if (condicion) { ... } else { ... }` |
+| Ciclo | `while (condicion) { ... }` |
+| Retorno | `return expresion;` |
+| Entrada / salida | `scanf(variable);` y `println("texto", variable);` |
+| Comentarios | `// comentario` |
+
 ## Flujo del análisis
 
 1. Se lee el archivo fuente `.lp`.
@@ -67,9 +90,95 @@ Cada declaración registra nombre, tipo, ancho, offset, contexto, ámbito y cate
 
 La conversión implícita de `int` a `float` está permitida. La conversión implícita de `float` a `int` se rechaza.
 
+### Campos de la tabla
+
+| Campo | Descripción |
+|---|---|
+| Nombre | Identificador declarado |
+| Tipo | `int`, `float`, `boolean`, `char` o `array(n, tipo)` |
+| Ancho | Bytes que ocupa el símbolo |
+| Offset | Desplazamiento acumulado dentro de su función |
+| Contexto | Función a la que pertenece (`global` para las funciones) |
+| Ámbito | Bloque donde es visible |
+| Categoría | `variable`, `parametro` o `funcion` |
+| Parámetros | Solo para funciones: lista de tipos esperados, por ejemplo `(int, int)` |
+
+Ejemplo de salida:
+
+```text
+Nombre | Tipo | Ancho | Offset | Contexto | Ambito | Categoria
+sumar | int | 0 | 0 | global | global | funcion | Parametros: (int, int)
+a | int | 4 | 0 | sumar | sumar | parametro
+b | int | 4 | 4 | sumar | sumar | parametro
+resultado | int | 4 | 8 | sumar | sumar | variable
+```
+
+## Reglas semánticas implementadas
+
+| Regla | Mensaje de error |
+|---|---|
+| Variable usada sin declarar | `la variable 'x' no ha sido declarada` |
+| Identificador duplicado en el mismo ámbito | `el identificador 'x' ya fue declarado en este ambito` |
+| Función duplicada | `la funcion 'f' ya fue declarada` |
+| Parámetro duplicado | `el parametro 'p' ya fue declarado` |
+| Función no declarada | `la funcion 'f' no ha sido declarada` |
+| Uso de una función como variable | `'f' es una funcion, no una variable` |
+| Cantidad de argumentos incorrecta | `la llamada a 'f' tiene una cantidad incorrecta de argumentos` |
+| Tipo de argumento incorrecto | `el argumento N de 'f' ...` |
+| Asignación con tipos incompatibles | `no se puede asignar <tipo> a <tipo>` |
+| Condición de `if` o `while` no booleana | `la condicion debe ser boolean` |
+| Índice de arreglo no entero | `el indice de un arreglo debe ser int` |
+| Más índices que dimensiones | `'v' tiene mas indices que dimensiones` |
+| Tamaño de arreglo inválido | `el tipo tiene un tamaño de arreglo invalido` |
+| Operador aritmético con operandos no numéricos | `el operador '+' requiere operandos numericos` |
+| Operador lógico con operandos no booleanos | `el operador '&&' requiere operandos boolean` |
+| Negación con operando no booleano | `el operador ! requiere boolean` |
+| Comparación entre tipos incompatibles | `comparacion entre tipos incompatibles` |
+| `return` con tipo distinto al de la función | `return debe devolver <tipo>, pero recibio <tipo>` |
+| `return` con valor en función `void` | `una funcion void no puede devolver un valor` |
+
+Todos los errores indican la línea y la columna: `Error semantico en linea L, columna C: ...`.
+
+## Ejemplo de ejecución
+
+Programa válido (`tests/valido_completo.lp`):
+
+```text
+===== ANALISIS SEMANTICO =====
+Resultado: PROGRAMA SEMANTICAMENTE VALIDO
+```
+
+Programa con error (`tests/error_argumentos.lp`):
+
+```text
+===== ANALISIS SEMANTICO =====
+- Error semantico en linea 9, columna 18: la llamada a 'sumar' tiene una cantidad incorrecta de argumentos
+Resultado: PROGRAMA SEMANTICAMENTE INVALIDO
+```
+
 ## Pruebas
 
 Los archivos de `tests/` incluyen programas válidos y casos de error por variable no declarada, declaración duplicada, tipos incompatibles, condición no booleana, índice no entero y argumentos incorrectos en una llamada.
+
+| Archivo | Qué verifica | Resultado esperado |
+|---|---|---|
+| `valido_completo.lp` | Funciones, arreglos, `if`, `while`, `scanf` y `println` | Semánticamente válido |
+| `prueba_sintactica.lp` | Declaraciones, asignaciones y expresiones en `main` | Semánticamente válido |
+| `error_argumentos.lp` | Llamada con cantidad incorrecta de argumentos | Error semántico |
+| `prueba_errores.lp` | Número decimal inválido y carácter `@` | Error léxico |
+| `prueba_fase1.lp` | Números válidos e inválidos (fase léxica) | Errores léxicos |
+| `prueba_fase2.lp` | Programa sin estructura de `main` (fase sintáctica) | Errores sintácticos |
+| `prueba_fase3.lp` | Sentencias sueltas fuera de `main` | Errores sintácticos |
+
+Para ejecutar todas las pruebas de una vez:
+
+```bash
+for f in tests/*.lp; do echo "=== $f"; ./output/LexLP.exe "$f"; done
+```
+
+## Evidencias de ejecución
+
+La carpeta `output/` guarda los resultados de las ejecuciones (tokens, tabla de símbolos y errores) que se muestran en el informe técnico.
 
 ## Especificaciones
 
