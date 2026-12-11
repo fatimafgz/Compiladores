@@ -18,7 +18,7 @@
             </tr>
             <tr>
                 <td style="font-weight: bold; text-align: left; padding: 10px; width: 150px;">Fecha:</td>
-                <td style="text-align: left; padding: 10px;">15/09/2026</td>
+                <td style="text-align: left; padding: 10px;">10/12/2026</td>
             </tr>
         </tbody>
     </table>
@@ -39,7 +39,7 @@
             </tr>
             <tr>
                 <td style="font-weight: bold; padding: 8px;">TÍTULO:</td>
-                <td colspan="5" style="padding: 8px;">Implementacion del Analizador Lexico: LexLP </td>
+                <td colspan="5" style="padding: 8px;"> Analizador Semantico - Fase 3 del Proyecto de Compuladores </td>
             </tr>
             <tr>
                 <td style="font-weight: bold; padding: 8px;">NÚMERO DE PRÁCTICA:</td>
