@@ -156,12 +156,15 @@ Parser::Nodo Parser::LISTA_FUNCIONES() {
 }
 
 Parser::Nodo Parser::DECLARACION_FUNCION() {
-    Nodo funcion = crearNodo("DeclaracionFuncion");
+    Token inicio = actual();
+    Nodo funcion = crearNodo("DeclaracionFuncion", "", &inicio);
 
     if (actual().getTipo() == "VOID") {
         Token tipo = actual();
         ++posicion;
-        funcion->agregar(crearNodo("TipoRetorno", "void", &tipo));
+        funcion->agregar(
+            crearNodo("TipoRetorno", "void", &tipo)
+        );
     } else {
         funcion->agregar(TIPO());
     }
@@ -169,7 +172,9 @@ Parser::Nodo Parser::DECLARACION_FUNCION() {
     if (actual().getTipo() == "ID") {
         Token nombre = actual();
         ++posicion;
-        funcion->agregar(crearNodo("Nombre", nombre.getLexema(), &nombre));
+        funcion->agregar(
+            crearNodo("Nombre", nombre.getLexema(), &nombre)
+        );
     } else {
         esperar("ID", "un identificador para la funcion");
     }
@@ -209,7 +214,8 @@ Parser::Nodo Parser::BLOQUE() {
 }
 
 Parser::Nodo Parser::TIPO() {
-    Nodo tipo = crearNodo("Tipo");
+    Token inicio = actual();
+    Nodo tipo = crearNodo("Tipo", "", &inicio);
 
     if (esTipoBase(actual())) {
         Token base = actual();
@@ -255,7 +261,8 @@ Parser::Nodo Parser::PARAMETROS() {
     }
 
     do {
-        Nodo parametro = crearNodo("Parametro");
+        Token inicio = actual();
+        Nodo parametro = crearNodo("Parametro", "", &inicio);
         parametro->agregar(TIPO());
 
         if (actual().getTipo() == "ID") {
