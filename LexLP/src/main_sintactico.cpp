@@ -1,5 +1,6 @@
 #include "Lexer.h"
 #include "Parser.h"
+#include "SemanticAnalyzer.h"
 
 #include <fstream>
 #include <iostream>
@@ -26,16 +27,35 @@ int main(int argc, char* argv[]) {
     Lexer lexer(fuente);
     const std::vector<Token> tokens = lexer.analizar();
 
+    std::cout << "===== LISTA DE TOKENS =====\n";
+
+    for (const Token& token : tokens) {
+        std::cout << "<" << token.getTipo() << "> "
+                  << token.getLexema()
+                  << " (Linea: " << token.getLinea()
+                  << ", Columna: " << token.getColumna()
+                  << ")\n";
+    }
+
+std::cout << '\n';
+lexer.getTablaSimbolos().mostrar(std::cout);
+
+
+    std::cout << "\n===== ANALISIS LEXICO =====\n";
+
     if (!lexer.getErrores().empty()) {
-        std::cerr << "Se encontraron errores lexicos:\n";
         for (const std::string& error : lexer.getErrores()) {
-            std::cerr << "- " << error << '\n';
+            std::cout << "- " << error << '\n';
         }
+
+        std::cout << "Resultado: INVALIDO\n";
         return 1;
     }
 
-    // Los comentarios son tokens del lexer, pero no forman parte de la gramática.
+    std::cout << "Resultado: VALIDO\n";
+
     std::vector<Token> tokensParser;
+
     for (const Token& token : tokens) {
         if (token.getTipo() != "COMENT") {
             tokensParser.push_back(token);
@@ -44,22 +64,44 @@ int main(int argc, char* argv[]) {
 
     Parser parser(tokensParser);
 
-    if (!parser.analizar()) {
-        std::cout << "Programa sintacticamente incorrecto:\n";
+    std::cout << "\n===== ANALISIS SINTACTICO =====\n";
 
+    if (!parser.analizar()) {
         for (const std::string& error : parser.getErrores()) {
             std::cout << "- " << error << '\n';
         }
 
+        std::cout << "Resultado: INVALIDO\n";
         return 1;
     }
 
-    std::cout << "Programa sintacticamente valido.\n";
-    std::cout << "\nAST:\n";
+    std::cout << "Resultado: VALIDO\n";
 
-    if (parser.getAST() != nullptr) {
-        imprimirAST(*parser.getAST(), std::cout);
+    if (parser.getAST() == nullptr) {
+        std::cout << "No se genero el AST.\n";
+        return 1;
     }
 
-    return 0;
+    std::cout << "\n===== AST =====\n";
+    imprimirAST(*parser.getAST(), std::cout);
+
+    SemanticAnalyzer semantico(*parser.getAST());
+    const bool valido = semantico.analizar();
+
+    std::cout << '\n';
+    semantico.getTablaSimbolos().mostrarSemantica(std::cout);
+
+    std::cout << "\n===== ANALISIS SEMANTICO =====\n";
+
+    if (valido) {
+        std::cout << "Resultado: PROGRAMA SEMANTICAMENTE VALIDO\n";
+        return 0;
+    }
+
+    for (const std::string& error : semantico.getErrores()) {
+        std::cout << "- " << error << '\n';
+    }
+
+    std::cout << "Resultado: PROGRAMA SEMANTICAMENTE INVALIDO\n";
+    return 1;
 }
